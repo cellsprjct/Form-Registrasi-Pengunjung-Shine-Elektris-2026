@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registrasi Pengunjung - SHINE 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- HEADER NEON -->
+        <header class="form-header">
+            <h1 class="neon-text">SHINE</h1>
+            <h1 class="neon-text year">2026</h1>
+            <div class="neon-line"></div>
+            <p class="tagline">SHOW YOUR INSPIRATION, NURTURE EXPRESSION.</p>
+            <h2 class="sub-title">SHINE ELECTRICAL ENGINEERING 2026</h2>
+        </header>
+
+        <!-- FORMULIR -->
+        <form class="form-main" id="registrationForm">
+            <div class="form-section">
+                <div class="section-header">
+                    <h3>Formulir Registrasi</h3>
+                    <p class="section-desc">Silakan isi data diri Anda dengan lengkap.</p>
+                </div>
+
+                <!-- NAMA -->
+                <div class="form-group">
+                    <label for="namaLengkap" class="form-label required">Nama Lengkap</label>
+                    <input type="text" id="namaLengkap" name="namaLengkap" 
+                           class="form-input" placeholder="Masukkan nama lengkap Anda" required>
+                </div>
+
+                <!-- STATUS -->
+                <div class="form-group">
+                    <label for="status" class="form-label required">Status</label>
+                    <select id="status" name="status" class="form-input" required>
+                        <option value="">Pilih Status Anda</option>
+                        <option value="Mahasiswa">1. Mahasiswa</option>
+                        <option value="Dosen">2. Dosen</option>
+                        <option value="Siswa">3. Siswa</option>
+                        <option value="Guru">4. Guru</option>
+                        <option value="Lainnya">5. Lainnya</option>
+                    </select>
+                </div>
+
+                <!-- KONDISIONAL: MAHASISWA / DOSEN -->
+                <div class="form-group conditional-group" id="group-pt" style="display: none;">
+                    <label for="asalPT" class="form-label required">Asal Perguruan Tinggi</label>
+                    <input type="text" id="asalPT" name="asalPT" 
+                           class="form-input" placeholder="Contoh: Universitas Indonesia">
+                </div>
+
+                <!-- KONDISIONAL: SISWA / GURU -->
+                <div class="form-group conditional-group" id="group-sekolah" style="display: none;">
+                    <label for="asalSekolah" class="form-label required">Asal Sekolah</label>
+                    <input type="text" id="asalSekolah" name="asalSekolah" 
+                           class="form-input" placeholder="Contoh: SMA Negeri 1 Jakarta">
+                </div>
+
+                <!-- KONDISIONAL: LAINNYA -->
+                <div class="form-group conditional-group" id="group-lainnya" style="display: none;">
+                    <label for="asalLainnya" class="form-label required">Asal (Instansi/Komunitas/Umum)</label>
+                    <input type="text" id="asalLainnya" name="asalLainnya" 
+                           class="form-input" placeholder="Contoh: Komunitas Elektro / PT. Maju Jaya">
+                </div>
+            </div>
+
+            <!-- TOMBOL NAVIGASI -->
+            <div class="form-actions">
+                <button type="reset" class="btn btn-outline" id="resetBtn">Hapus Data</button>
+                <button type="submit" class="btn btn-primary" id="submitBtn">Kirim Registrasi</button>
+            </div>
+        </form>
+
+        <!-- FOOTER -->
+        <footer class="form-footer">
+            <p>© 2026 UKM E-LEKTRIS • SHINE Electrical Engineering</p>
+        </footer>
+    </div>
+
+    <script>
+        // =============================================================
+        // KONFIGURASI — GANTI URL DI BAWAH INI DENGAN URL WEB APP ANDA
+        // =============================================================
+        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxMg6oPL3gcaSuoBWi2i1_VWDnH7JjbdZ57AX9QGdJpMe5481BiGd8WvxKB2phMR7XeEA/exec';
+
+        // ===== ELEMEN =====
+        const statusSelect = document.getElementById('status');
+        const groupPT = document.getElementById('group-pt');
+        const groupSekolah = document.getElementById('group-sekolah');
+        const groupLainnya = document.getElementById('group-lainnya');
+
+        const inputPT = document.getElementById('asalPT');
+        const inputSekolah = document.getElementById('asalSekolah');
+        const inputLainnya = document.getElementById('asalLainnya');
+
+        const submitBtn = document.getElementById('submitBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const form = document.getElementById('registrationForm');
+
+        // ===== TOGGLE FIELD KONDISIONAL =====
+        function toggleConditionalFields() {
+            const value = statusSelect.value;
+
+            // Sembunyikan semua
+            groupPT.style.display = 'none';
+            groupSekolah.style.display = 'none';
+            groupLainnya.style.display = 'none';
+
+            // Hapus required & kosongkan
+            inputPT.required = false;
+            inputSekolah.required = false;
+            inputLainnya.required = false;
+
+            inputPT.value = '';
+            inputSekolah.value = '';
+            inputLainnya.value = '';
+
+            // Tampilkan sesuai pilihan
+            if (value === 'Mahasiswa' || value === 'Dosen') {
+                groupPT.style.display = 'block';
+                inputPT.required = true;
+            } else if (value === 'Siswa' || value === 'Guru') {
+                groupSekolah.style.display = 'block';
+                inputSekolah.required = true;
+            } else if (value === 'Lainnya') {
+                groupLainnya.style.display = 'block';
+                inputLainnya.required = true;
+            }
+        }
+
+        statusSelect.addEventListener('change', toggleConditionalFields);
+
+        // ===== RESET FORM =====
+        resetBtn.addEventListener('click', function () {
+            setTimeout(toggleConditionalFields, 10);
+        });
+
+        // ===== SUBMIT =====
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const originalText = submitBtn.textContent;
+            const status = statusSelect.value;
+
+            // Tentukan nilai "Asal"
+            let asalValue = '';
+            if (status === 'Mahasiswa' || status === 'Dosen') {
+                asalValue = inputPT.value.trim();
+            } else if (status === 'Siswa' || status === 'Guru') {
+                asalValue = inputSekolah.value.trim();
+            } else if (status === 'Lainnya') {
+                asalValue = inputLainnya.value.trim();
+            }
+
+            const namaLengkap = document.getElementById('namaLengkap').value.trim();
+
+            // Validasi manual (antisipasi kalau ada field required yang luput)
+            if (!namaLengkap || !status || !asalValue) {
+                alert('Mohon lengkapi semua field yang wajib diisi.');
+                return;
+            }
+
+            // Susun body form-urlencoded
+            const body = 'namaLengkap=' + encodeURIComponent(namaLengkap) +
+                         '&status=' + encodeURIComponent(status) +
+                         '&asal=' + encodeURIComponent(asalValue);
+
+            // Loading state
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Mengirim...';
+
+            // Kirim via XMLHttpRequest (paling stabil untuk Google Apps Script)
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', WEB_APP_URL, true);
+            xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+
+            xhr.onreadystatechange = function () {
+                if (xhr.readyState === 4) {
+                    // Apa pun hasilnya (karena CORS membuat response opaque),
+                    // kita anggap pengiriman selesai dan redirect ke halaman terima kasih.
+                    window.location.href = 'terima-kasih.html';
+                }
+            };
+
+            xhr.onerror = function () {
+                alert('❌ Gagal mengirim data. Periksa koneksi internet Anda dan coba lagi.');
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
+            };
+
+            xhr.send(body);
+        });
+    </script>
+</body>
+</html>
