@@ -83,9 +83,9 @@
 
     <script>
         // =============================================================
-        // KONFIGURASI — GANTI URL DI BAWAH INI DENGAN URL WEB APP ANDA
+        // KONFIGURASI — URL Web App sudah dimasukkan
         // =============================================================
-        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxMg6oPL3gcaSuoBWi2i1_VWDnH7JjbdZ57AX9QGdJpMe5481BiGd8WvxKB2phMR7XeEA/exec';
+        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzpqevugfQ6gBzIHpWJ1epL37tT244X2ILFqZqJLdc3_NVB4YTfVnAfIoPFud_wZAOy6g/exec';
 
         // ===== ELEMEN =====
         const statusSelect = document.getElementById('status');
@@ -105,12 +105,10 @@
         function toggleConditionalFields() {
             const value = statusSelect.value;
 
-            // Sembunyikan semua
             groupPT.style.display = 'none';
             groupSekolah.style.display = 'none';
             groupLainnya.style.display = 'none';
 
-            // Hapus required & kosongkan
             inputPT.required = false;
             inputSekolah.required = false;
             inputLainnya.required = false;
@@ -119,7 +117,6 @@
             inputSekolah.value = '';
             inputLainnya.value = '';
 
-            // Tampilkan sesuai pilihan
             if (value === 'Mahasiswa' || value === 'Dosen') {
                 groupPT.style.display = 'block';
                 inputPT.required = true;
@@ -134,7 +131,6 @@
 
         statusSelect.addEventListener('change', toggleConditionalFields);
 
-        // ===== RESET FORM =====
         resetBtn.addEventListener('click', function () {
             setTimeout(toggleConditionalFields, 10);
         });
@@ -146,7 +142,6 @@
             const originalText = submitBtn.textContent;
             const status = statusSelect.value;
 
-            // Tentukan nilai "Asal"
             let asalValue = '';
             if (status === 'Mahasiswa' || status === 'Dosen') {
                 asalValue = inputPT.value.trim();
@@ -158,41 +153,39 @@
 
             const namaLengkap = document.getElementById('namaLengkap').value.trim();
 
-            // Validasi manual (antisipasi kalau ada field required yang luput)
             if (!namaLengkap || !status || !asalValue) {
                 alert('Mohon lengkapi semua field yang wajib diisi.');
                 return;
             }
 
-            // Susun body form-urlencoded
+            // Body dalam format URL-encoded (dibaca oleh e.parameter di Apps Script)
             const body = 'namaLengkap=' + encodeURIComponent(namaLengkap) +
                          '&status=' + encodeURIComponent(status) +
                          '&asal=' + encodeURIComponent(asalValue);
 
-            // Loading state
             submitBtn.disabled = true;
             submitBtn.textContent = 'Mengirim...';
 
-            // Kirim via XMLHttpRequest (paling stabil untuk Google Apps Script)
-            const xhr = new XMLHttpRequest();
-            xhr.open('POST', WEB_APP_URL, true);
-            xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-
-            xhr.onreadystatechange = function () {
-                if (xhr.readyState === 4) {
-                    // Apa pun hasilnya (karena CORS membuat response opaque),
-                    // kita anggap pengiriman selesai dan redirect ke halaman terima kasih.
-                    window.location.href = 'terima-kasih.html';
-                }
-            };
-
-            xhr.onerror = function () {
+            // ===== KUNCI PERBAIKAN: fetch + no-cors + urlencoded =====
+            fetch(WEB_APP_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: body
+            })
+            .then(function () {
+                // Dengan no-cors kita tidak bisa baca response,
+                // tapi request sudah terkirim. Lanjut ke halaman terima kasih.
+                window.location.href = 'terima-kasih.html';
+            })
+            .catch(function (error) {
+                console.error('Error:', error);
                 alert('❌ Gagal mengirim data. Periksa koneksi internet Anda dan coba lagi.');
                 submitBtn.disabled = false;
                 submitBtn.textContent = originalText;
-            };
-
-            xhr.send(body);
+            });
         });
     </script>
 </body>
