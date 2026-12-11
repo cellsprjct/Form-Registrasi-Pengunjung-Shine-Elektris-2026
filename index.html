@@ -83,9 +83,9 @@
 
     <script>
         // =============================================================
-        // KONFIGURASI — URL Web App sudah dimasukkan
+        // KONFIGURASI — URL Web App (harus berakhiran /exec)
         // =============================================================
-        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxFNNhWdMif_vYPX37RFUEO3ZGdF6HRCEnGgpBgLMcm5uqpkB9sGpVR20rExPyJ64-FXg/exec';
+        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbx8U-ywDZJNUcIG75ubzY7K2a3qQWP1M3TlUZcuRkbiqXDhZsjuGMi93QLPhqKE4nZrVw/exec';
 
         // ===== ELEMEN =====
         const statusSelect = document.getElementById('status');
@@ -136,8 +136,11 @@
         });
 
         // ===== SUBMIT =====
-        form.addEventListener('submit', function (e) {
+        let isSending = false;
+
+        form.addEventListener('submit', async function (e) {
             e.preventDefault();
+            if (isSending) return;
 
             const originalText = submitBtn.textContent;
             const status = statusSelect.value;
@@ -158,34 +161,76 @@
                 return;
             }
 
-            // Body dalam format URL-encoded (dibaca oleh e.parameter di Apps Script)
-            const body = 'namaLengkap=' + encodeURIComponent(namaLengkap) +
-                         '&status=' + encodeURIComponent(status) +
-                         '&asal=' + encodeURIComponent(asalValue);
+            if (WEB_APP_URL.indexOf('/macros/s/') === -1 || WEB_APP_URL.slice(-5) !== '/exec') {
+                alert('URL Web App belum benar. Harus berakhiran /exec (bukan /dev).');
+                return;
+            }
 
+            // Token unik agar kirim ulang (klik dua kali / coba lagi) tidak menggandakan baris
+            const token = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+            // Body URL-encoded -> "simple request" (tanpa preflight), dibaca e.parameter di Apps Script
+            const body = new URLSearchParams({
+                token: token,
+                namaLengkap: namaLengkap,
+                status: status,
+                asal: asalValue
+            });
+
+            isSending = true;
             submitBtn.disabled = true;
             submitBtn.textContent = 'Mengirim...';
 
-            // ===== KUNCI PERBAIKAN: fetch + no-cors + urlencoded =====
-            fetch(WEB_APP_URL, {
-                method: 'POST',
-                mode: 'no-cors',
-                headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded'
-                },
-                body: body
-            })
-            .then(function () {
-                // Dengan no-cors kita tidak bisa baca response,
-                // tapi request sudah terkirim. Lanjut ke halaman terima kasih.
+            const controller = new AbortController();
+            const timer = setTimeout(function () { controller.abort(); }, 25000);
+
+            try {
+                const res = await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    body: body,
+                    redirect: 'follow',
+                    signal: controller.signal
+                });
+
+                const text = await res.text();
+                let result;
+                try {
+                    result = JSON.parse(text);
+                } catch (parseErr) {
+                    // Biasanya halaman login Google / error HTML -> deployment belum "Anyone"
+                    throw new Error('Respons server bukan JSON. Pastikan akses Web App = "Anyone" dan sudah di-deploy ulang.');
+                }
+
+                if (!result.success) {
+                    throw new Error(result.message || 'Server menolak data.');
+                }
+
                 window.location.href = 'terima-kasih.html';
-            })
-            .catch(function (error) {
+            } catch (error) {
                 console.error('Error:', error);
-                alert('❌ Gagal mengirim data. Periksa koneksi internet Anda dan coba lagi.');
+
+                // "Failed to fetch" = browser memblokir pembacaan balasan (umum jika dibuka dari file lokal).
+                // Kirim ulang tanpa membaca balasan; token yang sama mencegah baris ganda di spreadsheet.
+                if (error instanceof TypeError) {
+                    try {
+                        await fetch(WEB_APP_URL, { method: 'POST', mode: 'no-cors', body: body });
+                        window.location.href = 'terima-kasih.html';
+                        return;
+                    } catch (e2) {
+                        console.error('Fallback gagal:', e2);
+                    }
+                }
+
+                const msg = error.name === 'AbortError'
+                    ? 'Server terlalu lama merespons. Coba lagi.'
+                    : error.message;
+                alert('Gagal mengirim data: ' + msg);
                 submitBtn.disabled = false;
                 submitBtn.textContent = originalText;
-            });
+                isSending = false;
+            } finally {
+                clearTimeout(timer);
+            }
         });
     </script>
 </body>
